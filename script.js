@@ -8,17 +8,19 @@ const dayTitle = new Intl.DateTimeFormat('en-GB',{...uk, day:'numeric',month:'sh
 const clock = new Intl.DateTimeFormat('en-GB',{...uk,hour:'2-digit',minute:'2-digit'});
 const minutes = 60000;
 let historyRows = [], latest, metric = 'pct';
+const staleAfter=15*minutes;
+let displayedDay=selectedDay;
 const visible = [true,true,true,true];
 
 function showStamp() {
   const stamp = new Date(latest.retrieved_utc);
-  if(selectedDay){
+  if(displayedDay){
     $('#status').classList.remove('live');
     $('#status').textContent='Last reading · '+clock.format(stamp)+' UK';
     return;
   }
   const age = Date.now()-stamp;
-  const fresh = age>=-minutes && age<10*minutes;
+  const fresh = age>=-minutes && age<staleAfter;
   $('#status').classList.toggle('live',fresh && page==='overview');
   $('#status').textContent = (fresh?(page==='overview'?'Live · ':'Updated · '):'Last · '+dayTitle.format(stamp)+' · ')+clock.format(stamp)+' UK';
 }
@@ -326,7 +328,7 @@ function showCorrelationFinding(entries,temperature){
   }
   const scope=document.createElement('span');
   const date=dayTitle.format(new Date(latest.retrieved_utc));
-  const span=adjusted?(selectedDay?'Through '+date:'All dates'):(selectedDay?date:'Last 24h');
+  const span=adjusted?(displayedDay?'Through '+date:'All dates'):(displayedDay?date:'Last 24h');
   scope.textContent='Temperature vs occupancy · '+span+(adjusted?' · Time-adjusted':' · Unadjusted');
   verdict.append(scope);
   paragraph(verdict,summary);
@@ -472,7 +474,15 @@ async function read(file) {
   if(!response.ok) throw Error(file);
   return response.text();
 }
-// The URL is the only source of the selected date. A bare URL always opens Live.
+// Explicit dates stay pinned. A bare URL follows the feed, including recovery.
+const showLatest=!selectedDay && new URLSearchParams(location.search).get('latest')==='1';
+if(showLatest){
+  for(const link of all('header a')){
+    const url=new URL(link.href);
+    url.searchParams.set('latest','1');
+    link.href=url.href;
+  }
+}
 const dayPicker=$('#day');
 function populateCalendar(records,cutoff){
   const dates=new Map();
@@ -493,7 +503,7 @@ function populateCalendar(records,cutoff){
     location.replace(url);
     return false;
   }
-  dayPicker.value=selectedDay||'live';
+  dayPicker.value=displayedDay||'live';
   dayPicker.disabled=false;
   return true;
 }
@@ -513,19 +523,88 @@ async function readDay(day){
   return report;
 }
 
+// Check the entire Leeds day in UTC slots, including 23/25-hour clock changes.
+// A failed request stays a gap. Require 95% usable coverage for each series.
+async function previousReport(points){
+  const today=dateKey.format(Date.now()), days=new Map();
+  for(const p of points){
+    if(p.day>=today)continue;
+    if(!days.has(p.day))days.set(p.day,[]);
+    days.get(p.day).push(p);
+  }
+  for(const [day,group] of [...days].reverse()){
+    const start=group[0].t, end=group.at(-1).t;
+    if(clock.format(start)!=='00:00'||clock.format(end)!=='23:55')continue;
+    if(end-start!==(group.length-1)*5*minutes)continue;
+    if(names.some((_,i)=>group.filter(p=>p.closed[i]||Number.isFinite(p.pct[i])).length<group.length*.95))continue;
+    if(group.filter(p=>Number.isFinite(p.temp)&&Number.isFinite(p.mm)).length<group.length*.95/3)continue;
+    try{
+      const report=await readDay(day);
+      const snapshot=report.snapshot;
+      if(Math.floor(Date.parse(snapshot.retrieved_utc)/(5*minutes))*5*minutes===end &&
+         snapshot.weather && names.every(name=>snapshot.libraries.some(r=>r.library===name && ['ok','closed'].includes(r.status))))return report;
+    }catch(error){ console.warn('Archive unavailable',day,error); }
+  }
+  return null;
+}
+
+// Keep automatic fallback out of the URL so the next refresh can return to Live.
+const liveLabels=all('h1,#stats thead th:last-child,#stats h2,#weather .place,#time .place')
+  .map(el=>[el,el.textContent]);
+const liveTitle=document.title;
+function showFeedState(delayed,stamp){
+  const label=displayedDay?dayTitle.format(Date.parse(latest.retrieved_utc)):'';
+  const warning=$('#warning');
+  warning.hidden=!delayed;
+  const last=Number.isFinite(stamp)?dayTitle.format(stamp)+' · '+clock.format(stamp)+' UK':'unavailable';
+  const message=delayed?'Live updates delayed · '+(label?'Showing '+label+' archive · ':'')+'Last update '+last:'';
+  if(warning.textContent!==message)warning.textContent=message;
+  dayPicker.options[0].textContent=delayed?'Latest reading':'Live';
+  dayPicker.options[0].disabled=!Number.isFinite(stamp);
+  for(const [el,text] of liveLabels)if(el.textContent!==text)el.textContent=text;
+  document.title=liveTitle;
+  if(!delayed)return;
+  if(page==='overview')$('h1').textContent=label?'Daily Overview':'Latest reading';
+  document.title=$('h1').textContent+' · '+(label||'Delayed')+' · Busy Library';
+  if(!label)return;
+  if(page==='overview'){
+    $('#stats thead th:last-child').textContent='Day’s peak';
+    $('#stats h2').textContent='Changes at last reading';
+  }
+  if(page==='weather')$('#weather .place').textContent=label;
+  if(page==='time')$('#time .place').textContent='Through '+label;
+}
+
 async function refresh(){
   if($('#refresh').disabled)return;
   $('#refresh').disabled=true;
   if(page==='overview' && !readingsShown)$('#cards').setAttribute('aria-busy','true');
   try{
-    const [now,lib,weather]=await Promise.all([
-      read('latest.json'),read('library.csv'),page==='overview'?null:read('weather.csv')
+    const [current,lib]=await Promise.all([
+      read('latest.json').then(JSON.parse).catch(()=>null),read('library.csv')
     ]);
-    const current=JSON.parse(now), records=rows(lib);
-    if(!current.libraries || !records.length)throw Error('Empty data');
-    if(!populateCalendar(records,Date.parse(current.retrieved_utc)))return;
-    const archive=selectedDay ? await readDay(selectedDay) : null;
+    const records=rows(lib);
+    if(!records.length)throw Error('Empty history');
+    const stamp=Array.isArray(current?.libraries)&&current.libraries.length?Date.parse(current.retrieved_utc):NaN;
+    const age=Date.now()-stamp;
+    const delayed=!Number.isFinite(age)||age>=staleAfter||age < -minutes;
+    if(showLatest&&!delayed){
+      const url=new URL(location.href);
+      url.searchParams.delete('latest');
+      location.replace(url);
+      return;
+    }
+    if(selectedDay&&!populateCalendar(records,Infinity))return;
+    const fallback=delayed&&!selectedDay&&!showLatest;
+    const weather=page==='overview'?(fallback?await read('weather.csv').catch(()=>''):''):await read('weather.csv');
+    const points=weather?merge(records,rows(weather)):[];
+    const archive=selectedDay?await readDay(selectedDay):fallback?await previousReport(points):null;
+    if(!archive&&!Number.isFinite(stamp))throw Error('No usable snapshot');
     latest=archive?archive.snapshot:current;
+    displayedDay=archive?dateKey.format(Date.parse(latest.retrieved_utc)):null;
+    if(!selectedDay)populateCalendar(records,delayed?Infinity:stamp);
+    if(selectedDay)$('#warning').hidden=true;
+    else showFeedState(delayed,stamp);
     showStamp();
     if(page==='overview'){
       showLive();
@@ -533,11 +612,10 @@ async function refresh(){
     }
     else {
       const cutoff=Date.parse(latest.retrieved_utc);
-      historyRows=merge(records,rows(weather)).filter(p=>p.t<=cutoff);
+      historyRows=points.filter(p=>p.t<=cutoff);
       if(!historyRows.length)throw Error('No observations');
       updateDay();
     }
-    $('#warning').hidden=true;
     if(page!=='trends'){
       if(archive)showAnalysis(archive.analysis);
       else await loadAnalysis();
@@ -556,13 +634,17 @@ $('#about').onclick=()=>$('#methods').showModal();
 $('#refresh').onclick=refresh;
 dayPicker.onchange=()=>{
   const url=new URL(location.href);
-  if(dayPicker.value==='live')url.searchParams.delete('date');
+  url.searchParams.delete('latest');
+  if(dayPicker.value==='live'){
+    url.searchParams.delete('date');
+    if(!selectedDay && displayedDay)url.searchParams.set('latest','1');
+  }
   else url.searchParams.set('date',dayPicker.value);
   location.assign(url);
 };
 window.addEventListener('pageshow',event=>{
   if(event.persisted){
-    dayPicker.value=selectedDay||'live';
+    dayPicker.value=displayedDay||'live';
     refresh();
   }
 });
