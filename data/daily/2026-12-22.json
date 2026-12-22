@@ -1,0 +1,119 @@
+{
+  "snapshot": {
+    "retrieved_utc": "2026-12-22T02:30:00+00:00",
+    "libraries": [
+      {
+        "library": "Edward Boyle",
+        "status": "ok",
+        "capacity": 1800,
+        "occupancy": 0,
+        "occupancy_pct": 0.0
+      },
+      {
+        "library": "Laidlaw",
+        "status": "closed",
+        "capacity": 720,
+        "occupancy": null,
+        "occupancy_pct": null
+      }
+    ],
+    "weather": {
+      "weather_utc": "2026-12-22T02:30:00+00:00",
+      "temperature_c": 5.0,
+      "precipitation_mm": 0.0,
+      "weather_code": 2
+    }
+  },
+  "analysis": {
+    "retrieved_utc": "2026-12-22T02:30:00+00:00",
+    "libraries": {
+      "Edward Boyle": {
+        "status": "ok",
+        "peak_today": {
+          "time_utc": "2026-12-22T00:00:00+00:00",
+          "count": 38,
+          "pct": 2.111
+        },
+        "change_30m": {
+          "people": -12,
+          "percent": -100.0
+        },
+        "trend_60m": {
+          "net_pp": -1.444,
+          "slope_pp_per_hour": -1.608
+        }
+      },
+      "Laidlaw": {
+        "status": "closed",
+        "peak_today": null,
+        "change_30m": null,
+        "trend_60m": null
+      }
+    },
+    "comparison": null,
+    "temperature": {
+      "start_utc": "2026-12-22T00:00:00+00:00",
+      "end_exclusive_utc": "2026-12-22T02:30:00+00:00",
+      "sample_count": 0,
+      "minimum_pairs": 12,
+      "by_library": {
+        "Edward Boyle": {
+          "pearson_r": null,
+          "status": "insufficient_pairs"
+        },
+        "Laidlaw": {
+          "pearson_r": null,
+          "status": "insufficient_pairs"
+        }
+      }
+    },
+    "cross_date": {
+      "minimum_slots": 12,
+      "by_library": {
+        "Edward Boyle": {
+          "complete_by_date": {
+            "2026-12-20": 43,
+            "2026-12-21": 95,
+            "2026-12-22": 10
+          },
+          "matched_slots": 52,
+          "observations": 104,
+          "varying_slots": 50,
+          "raw_r": 0.725,
+          "adjusted_r": -0.65,
+          "pp_per_c": -1.393,
+          "wet_minus_dry": {
+            "slots": 7,
+            "difference_pp": null
+          },
+          "cloudy_minus_clear": {
+            "slots": 14,
+            "difference_pp": -0.118
+          },
+          "status": "ok"
+        },
+        "Laidlaw": {
+          "complete_by_date": {
+            "2026-12-20": 25,
+            "2026-12-21": 48
+          },
+          "matched_slots": 25,
+          "observations": 50,
+          "varying_slots": 25,
+          "raw_r": 0.482,
+          "adjusted_r": -0.73,
+          "pp_per_c": -3.827,
+          "wet_minus_dry": {
+            "slots": 7,
+            "difference_pp": null
+          },
+          "cloudy_minus_clear": {
+            "slots": 0,
+            "difference_pp": null
+          },
+          "status": "ok"
+        }
+      }
+    }
+  }
+}

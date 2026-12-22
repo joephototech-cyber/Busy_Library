@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f8f8">
+  <title>Live Overview · Busy Library</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="layout.js"></script>
+  <script defer src="chartscript.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body data-page="overview">
+<main class="wrap">
+<div id="cards" aria-busy="true">
+    <article class="boyle"><h2>Edward Boyle</h2><div class="reading"></div></article>
+    <article class="laidlaw"><h2>Laidlaw</h2><div class="reading"></div></article>
+    <article class="weather"><h2>Weather</h2><div class="reading"></div></article>
+  </div>
+  <section class="panel" id="stats" hidden>
+    <div class="row"><h2>Recent changes</h2><p id="comparison"></p></div>
+    <table aria-label="Recent changes in library use">
+        <thead><tr><th scope="col">Library</th><th scope="col">People · 30 min</th><th scope="col">Occupancy · 1 hr</th><th scope="col">Today’s peak</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">pp = percentage points · — = no data</p>
+  </section>
+</main>
+</body>
+</html>

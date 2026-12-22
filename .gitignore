@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+*.log
+data/pilot/
+data/.*.tmp
+data/.analysis-*
+data/.*.json-*
+library-flow-*.png

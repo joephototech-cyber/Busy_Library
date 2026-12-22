@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f8f8">
+  <title>Daily Trends · Busy Library</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="layout.js"></script>
+  <script defer src="chartscript.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body data-page="trends">
+<main class="wrap">
+<section class="panel" id="trends" aria-labelledby="trends-title">
+    <div class="row">
+      <h2 id="trends-title" class="day-label"></h2>
+      <div class="tools">
+        <div class="switch" role="group" aria-label="Compare by">
+          <button data-mode="pct" aria-pressed="true">Occupancy %</button>
+          <button data-mode="people" aria-pressed="false">People</button>
+        </div>
+      </div>
+    </div>
+    <p class="lead" id="peaks"></p>
+    <div class="legend" role="group" aria-label="Show or hide a series">
+      <button aria-pressed="true" data-line="0"><i></i>Edward Boyle</button>
+      <button aria-pressed="true" data-line="1"><i></i>Laidlaw</button>
+      <button aria-pressed="true" data-line="2"><i></i>Temperature</button>
+      <button aria-pressed="true" data-line="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17a4 4 0 0 1 0-8 6 6 0 0 1 11.7 1A3.5 3.5 0 1 1 18 17Z"/></svg>Weather</button>
+    </div>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="Occupancy and weather. Use left/right arrows.">
+      <svg id="chart" aria-hidden="true"></svg><div id="tip" role="status" hidden></div>
+    </div>
+    <div class="chart-foot"><span>Leeds time · Gaps = closed or missing</span>
+      <button id="table-toggle" aria-expanded="false" aria-controls="table"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg><span>View table</span></button>
+    </div>
+    <div id="table" hidden></div>
+  </section>
+</main>
+</body>
+</html>
