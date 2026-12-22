@@ -469,7 +469,68 @@ async function loadAnalysis() {
   noReport();
 }
 
+// Pages publishes one consistent set of readings, reports and CSV downloads.
+// The local Python server has no CDN and keeps using its original endpoints.
+const bundled=document.currentScript?.hasAttribute('data-bundled');
+let dashboard=null;
+async function fetchData(file){
+  const response=await fetch('data/'+file,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error(file);
+  return response.json();
+}
+async function readBundle(path,expected){
+  const {version,files}=await fetchData(path);
+  const snapshot=JSON.parse(files['latest.json']);
+  const stamp=Date.parse(snapshot.retrieved_utc);
+  const analysis=JSON.parse(files['analysis.json']);
+  if(!/^[0-9a-f]{24}$/.test(version)||(expected&&version!==expected)||
+     !Number.isFinite(stamp)||analysis.retrieved_utc!==snapshot.retrieved_utc||
+     !files['library.csv']?.includes('\n'+snapshot.retrieved_utc+',')||
+     !files['weather.csv']?.includes('\n'+snapshot.weather?.weather_utc+',')){
+    throw Error('Incomplete dashboard');
+  }
+  // Ignore stale responses, including an older copy from before a backfill.
+  if(dashboard&&(stamp<dashboard.stamp||(stamp===dashboard.stamp&&
+      files['library.csv'].length<dashboard.files['library.csv'].length))){
+    throw Error('Older deployment');
+  }
+  return {version,stamp,files};
+}
+async function syncDashboard(force){
+  const check=force?Date.now():Math.floor(Date.now()/minutes);
+  let next;
+  try{
+    const {version}=await fetchData('version.json?v='+check);
+    if(typeof version!=='string'||!/^[0-9a-f]{24}$/.test(version))throw Error('Invalid version');
+    if(dashboard?.version===version){
+      if(!force&&Date.now()-dashboard.stamp<7*minutes)return;
+      // Check the stable URL if the manifest may be stale.
+      next=await readBundle('dashboard.json?v='+Date.now());
+    }else{
+      next=await readBundle('dashboard-'+version+'.json',version);
+    }
+  }catch(error){
+    // A cached manifest can point to a retired deployment. Retry atomically.
+    next=await readBundle('dashboard.json?retry='+Date.now());
+  }
+  if(next.version===dashboard?.version)return;
+  dashboard=next;
+  const files=next.files;
+  for(const link of all('.downloads a[download]')){
+    const file=link.download||link.getAttribute('href').split('/').pop();
+    if(!files[file])continue;
+    const url=URL.createObjectURL(new Blob([files[file]],{type:'text/csv'}));
+    if(link.href.startsWith('blob:'))URL.revokeObjectURL(link.href);
+    link.download=file;
+    link.href=url;
+  }
+}
+
 async function read(file) {
+  if(bundled){
+    if(typeof dashboard.files[file]!=='string')throw Error(file);
+    return dashboard.files[file];
+  }
   const response=await fetch('data/'+file,{cache:'no-store'});
   if(!response.ok) throw Error(file);
   return response.text();
@@ -575,11 +636,20 @@ function showFeedState(delayed,stamp){
   if(page==='time')$('#time .place').textContent='Through '+label;
 }
 
-async function refresh(){
+async function refresh(force=false){
   if($('#refresh').disabled)return;
   $('#refresh').disabled=true;
   if(page==='overview' && !readingsShown)$('#cards').setAttribute('aria-busy','true');
   try{
+    let offline=false;
+    if(bundled){
+      try{ await syncDashboard(force); }
+      catch(error){
+        if(!dashboard)throw error;
+        offline=true;
+        console.warn('Keeping the last complete dashboard',error);
+      }
+    }
     const [current,lib]=await Promise.all([
       read('latest.json').then(JSON.parse).catch(()=>null),read('library.csv')
     ]);
@@ -620,6 +690,14 @@ async function refresh(){
       if(archive)showAnalysis(archive.analysis);
       else await loadAnalysis();
     }
+    if(offline){
+      $('#status').classList.remove('live');
+      if(!displayedDay)$('#status').textContent='Last · '+dayTitle.format(stamp)+' · '+clock.format(stamp)+' UK';
+      if($('#warning').hidden){
+        $('#warning').hidden=false;
+        $('#warning').textContent='Update delayed · Showing saved data';
+      }
+    }
   }catch(error){
     noReport();
     $('#cards')?.removeAttribute('aria-busy');
@@ -631,7 +709,7 @@ async function refresh(){
   }finally{ $('#refresh').disabled=false; }
 }
 $('#about').onclick=()=>$('#methods').showModal();
-$('#refresh').onclick=refresh;
+$('#refresh').onclick=()=>refresh(true);
 dayPicker.onchange=()=>{
   const url=new URL(location.href);
   url.searchParams.delete('latest');
