@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 from datetime import datetime
+from hashlib import sha256
 from pathlib import Path
 from shutil import copyfile
 
@@ -47,6 +48,31 @@ def reports(data):
         yield name
 
 
+def publish_dashboard(destination, files):
+    """Bundle only validated public inputs, without changing the collection files."""
+    data = destination / "data"
+    contents = {name[5:]: (destination / name).read_text(encoding="utf-8")
+                for name in files if name.startswith("data/")}
+    # Include the history in the version. Backfills may leave the latest timestamp unchanged.
+    body = json.dumps(contents, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode()
+    version = sha256(body).hexdigest()[:24]
+    body = json.dumps({"version": version, "files": contents}, ensure_ascii=False,
+                      separators=(",", ":")).encode()
+    (data / "version.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+    (data / f"dashboard-{version}.json").write_bytes(body)
+    # A cached manifest may still point to the previous, retired Pages deployment.
+    (data / "dashboard.json").write_bytes(body)
+
+    # Only the published site uses bundles. server.py keeps reading its live files.
+    script_id = sha256((destination / "script.js").read_bytes()).hexdigest()[:12]
+    for name in ASSETS:
+        if name.endswith(".html"):
+            target = destination / name
+            html = target.read_text(encoding="utf-8")
+            html = html.replace('src="script.js"', f'data-bundled src="script.js?v={script_id}"')
+            target.write_text(html, encoding="utf-8")
+
+
 def build(destination):
     files = list(ASSETS)
     files.extend(f"stocks/weather/{sky}-{phase}.webp"
@@ -61,7 +87,8 @@ def build(destination):
         target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
         copyfile(source, target)
-    print(f"Prepared {len(files)} files for GitHub Pages.")
+    publish_dashboard(destination, files)
+    print(f"Prepared {len(files) + 3} files for GitHub Pages.")
 
 
 if __name__ == "__main__":
