@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f8f8">
+  <title>Weather Analysis · Busy Library</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="layout.js"></script>
+  <script defer src="chartscript.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body data-page="weather">
+<main class="wrap">
+<section class="panel story" id="weather" aria-labelledby="weather-title">
+    <div class="row"><h2 id="weather-title">Temperature vs occupancy</h2><span class="place">Last 24h</span></div>
+    <p class="lead" id="weather-summary">Loading…</p>
+    <div id="weather-results" hidden>
+      <div id="coefficients"></div>
+      <div id="scatter"></div>
+      <p class="note" id="weather-evidence"></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
