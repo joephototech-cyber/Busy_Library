@@ -1,0 +1,85 @@
+name: Update Busy Library
+
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC, two minutes past each five-minute boundary. Never invent missed readings.
+    - cron: '2-59/5 * * * *'
+
+permissions: {}
+
+concurrency:
+  group: busy-library-pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Restore cloud history or start with the repository snapshot
+        run: |
+          set -euo pipefail
+          history="$RUNNER_TEMP/busy-history"
+          remote=$(git ls-remote --heads origin refs/heads/busy-data)
+          if [[ -n "$remote" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/busy-data:refs/heads/busy-data
+            git worktree add "$history" busy-data
+            mkdir -p data
+            cp "$history"/data/{library.csv,weather.csv,latest.json} data/
+          else
+            git worktree add --orphan -b busy-data "$history"
+            mkdir -p "$history/data"
+          fi
+
+      - name: Collect one sample and calculate live and daily reports
+        run: |
+          set -euo pipefail
+          python -B python/collect.py
+          python -B python/analysis.py > /dev/null
+          python -B python/test_analysis.py
+          python -B python/build_site.py "$RUNNER_TEMP/busy-site"
+
+      - name: Persist only the inputs for the next run
+        run: |
+          set -euo pipefail
+          history="$RUNNER_TEMP/busy-history"
+          cp data/{library.csv,weather.csv,latest.json} "$history/data/"
+          git -C "$history" add -- data/library.csv data/weather.csv data/latest.json
+          if ! git -C "$history" diff --cached --quiet; then
+            git -C "$history" -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Update observations $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push origin refs/heads/busy-data:refs/heads/busy-data
+          fi
+
+      - name: Upload the public website
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/busy-site
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
