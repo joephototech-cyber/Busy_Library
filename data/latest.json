@@ -1,10 +1,10 @@
 {
-  "retrieved_utc": "2026-12-25T01:40:25+00:00",
-  "local_time": "2026-12-25T01:40:25+00:00",
+  "retrieved_utc": "2026-12-25T01:45:27+00:00",
+  "local_time": "2026-12-25T01:45:27+00:00",
   "libraries": [
     {
-      "retrieved_utc": "2026-12-25T01:40:25+00:00",
-      "source_modified_utc": "2026-12-25T01:40:02+00:00",
+      "retrieved_utc": "2026-12-25T01:45:27+00:00",
+      "source_modified_utc": "2026-12-25T01:45:01+00:00",
       "library": "Edward Boyle",
       "raw_occupancy": 0,
       "capacity": 1800,
@@ -12,11 +12,11 @@
       "status": "closed",
       "occupancy": null,
       "occupancy_pct": null,
-      "weather_utc": "2026-12-25T01:30:00+00:00"
+      "weather_utc": "2026-12-25T01:45:00+00:00"
     },
     {
-      "retrieved_utc": "2026-12-25T01:40:25+00:00",
-      "source_modified_utc": "2026-12-25T01:40:02+00:00",
+      "retrieved_utc": "2026-12-25T01:45:27+00:00",
+      "source_modified_utc": "2026-12-25T01:45:01+00:00",
       "library": "Laidlaw",
       "raw_occupancy": 2,
       "capacity": 720,
@@ -24,12 +24,12 @@
       "status": "closed",
       "occupancy": null,
       "occupancy_pct": null,
-      "weather_utc": "2026-12-25T01:30:00+00:00"
+      "weather_utc": "2026-12-25T01:45:00+00:00"
     }
   ],
   "weather": {
-    "weather_utc": "2026-12-25T01:30:00+00:00",
-    "retrieved_utc": "2026-12-25T01:30:31+00:00",
+    "weather_utc": "2026-12-25T01:45:00+00:00",
+    "retrieved_utc": "2026-12-25T01:45:28+00:00",
     "temperature_c": 12.9,
     "precipitation_mm": 0.0,
     "interval_seconds": 900,
