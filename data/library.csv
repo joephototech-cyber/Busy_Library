@@ -6333,3 +6333,5 @@ retrieved_utc,source_modified_utc,library,raw_occupancy,capacity,open_scheduled,
 2026-12-31T17:05:18+00:00,2026-12-31T17:05:01+00:00,Laidlaw,-9,720,False,negative_count,,,2026-12-31T17:00:00+00:00
 2026-12-31T17:10:25+00:00,2026-12-31T17:10:01+00:00,Edward Boyle,0,1800,False,closed,,,2026-12-31T17:00:00+00:00
 2026-12-31T17:10:25+00:00,2026-12-31T17:10:01+00:00,Laidlaw,-9,720,False,negative_count,,,2026-12-31T17:00:00+00:00
+2026-12-31T17:15:28+00:00,2026-12-31T17:15:01+00:00,Edward Boyle,0,1800,False,closed,,,2026-12-31T17:15:00+00:00
+2026-12-31T17:15:28+00:00,2026-12-31T17:15:01+00:00,Laidlaw,-9,720,False,negative_count,,,2026-12-31T17:15:00+00:00
